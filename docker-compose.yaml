@@ -1,0 +1,15 @@
+services:
+  mirror:
+    container_name: "scrysharp_backend"
+    restart: unless-stopped
+    image: scrysharp-dev
+    volumes:
+      - ./Data:/Scrysharp/Data
+    ports:
+      - "12043:8080"
+    healthcheck:
+      test: ["CMD-GET", "arg"]
+      interval: 1m30s
+      timeout: 30s
+      retries: 5
+      start_period: 30s

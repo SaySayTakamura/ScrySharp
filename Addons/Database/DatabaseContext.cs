@@ -32,7 +32,7 @@ namespace ScrySharp.Addons.Database
             }
             else
             {
-                Console.WriteLine("Invalid Driver Selection");
+                Console.WriteLine($"Invalid Driver Selection\nSelected driver: {driv}");
                 Environment.Exit(0);
                 Console.ReadLine();
             }

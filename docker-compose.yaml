@@ -8,8 +8,8 @@ services:
     ports:
       - "12043:8080"
     healthcheck:
-      test: ["CMD-GET", "arg"]
-      interval: 1m30s
-      timeout: 30s
+      test: ["CMD-SHELL", "arg"]
+      interval: 10s
+      timeout: 15s
       retries: 5
       start_period: 30s

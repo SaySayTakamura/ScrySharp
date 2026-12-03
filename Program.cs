@@ -1,11 +1,10 @@
 ﻿using MongoDB.Bson;
 using MongoDB.Bson.Serialization;
 using MongoDB.Bson.Serialization.Serializers;
-using Newtonsoft.Json;
+using ScrySharp.Addons.Config;
 using ScrySharp.Addons.Database;
 using ScrySharp.Addons.Downloader;
-using ScrySharp.Addons.TypeDefs;
-using System.Diagnostics;
+
 
 namespace ScrySharp
 {
@@ -14,22 +13,46 @@ namespace ScrySharp
         static void Main(string[] args)
         {
             DisplayInfo();
+            var evars = GetEVARSet();
 
-            //Downloads data and process it into the database
+            //For some reason mongo doesn't like GUIDs so you need to set a custom serializer
+            if(evars.DatabaseDriver == "mongo")
+            {
+                BsonSerializer.RegisterSerializer(new GuidSerializer(GuidRepresentation.Standard));
+            }
+
+            //Sets the client that will connect with scryfall api
+            //And pull bulk data from there
+            //Might set a cron job later to check for occasional updates
             ScryfallClient client = new ScryfallClient();
-            var all = client.GetBulkData(BulkType.Default);
-            all.Wait();
-            var data = all.Result;
+            var bulk = client.GetBulkData(BulkType.Default);
+            bulk.Wait();
+            var data = bulk.Result;
 
-
+            //DatabaseContext dbContext = new DatabaseContext(evars.DatabaseDriver, evars.DatabaseConnectionString);
+            //Dev only
             BsonSerializer.RegisterSerializer(new GuidSerializer(GuidRepresentation.Standard));
-
             DatabaseContext dbContext = new DatabaseContext("mongo", "mongodb://ADMIN:1234@localhost:5000");
 
             client.ProcessBulkDownload(data.JSONLDownloadURL, dbContext).Wait();
 
             Console.ReadLine();
         }
+
+        static EVARSet GetEVARSet()
+        {
+            
+            var set = new EVARSet()
+            {
+                DatabaseDriver = Environment.GetEnvironmentVariable("DatabaseDriver"),
+                DatabaseConnectionString = Environment.GetEnvironmentVariable("DatabaseConnectionString"),
+                BulkSet = Environment.GetEnvironmentVariable("BulkSet")
+            };
+
+            return set;
+        }
+
+
         //Displays application info
         static void DisplayInfo()
         {

@@ -1,0 +1,32 @@
+services:
+  mirror:
+    container_name: "ScrySharp"
+    restart: unless-stopped
+    image: scrysharp-dev
+    volumes:
+      - ./Data/Scrysharp:/Scrysharp/Data
+    ports:
+      - "12043:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "arg"]
+      interval: 10s
+      timeout: 15s
+      retries: 5
+      start_period: 30s
+  db:
+    image: postgres:18
+    container_name: "ScrySharpDB"
+    volumes:
+      - ./Data/postsgres:/var/lib/postgresql
+      - ./Scripts/DB/SetupDB.sql:/docker-entrypoint-initdb.d/initdb.sql:ro
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+    ports:
+      - 50032:5432
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "index"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s

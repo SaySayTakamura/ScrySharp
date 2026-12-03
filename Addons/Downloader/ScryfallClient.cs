@@ -6,6 +6,13 @@ using ScrySharp.Addons.TypeDefs;
 
 namespace ScrySharp.Addons.Downloader
 {
+
+    /// <summary>
+    /// Types of Bulk-Data available on
+    /// https://scryfall.com/docs/api/bulk-data
+    /// 
+    /// Use those with the ConvertType function
+    /// </summary>
     public enum BulkType
     {
 
@@ -13,18 +20,13 @@ namespace ScrySharp.Addons.Downloader
 
         Unique,
 
-   
         Default,
-
 
         All,
 
         Rulings,
 
-
         ArtTags,
-
-
         OracleTags
 
     }
@@ -36,10 +38,15 @@ namespace ScrySharp.Addons.Downloader
         private string BaseURL { get;set; } = string.Empty;
 
         //Base HTTP client for connection with the API
+        //Re-usable
         private HttpClient BaseClient { get; set; }
 
+        //Countdown Seconds before proceeding into the next iteration
+        //Used in the ProcessBulkDownload function
         private int CountdownSecs { get; set; } = 10;
 
+        //Converts the BulkType into a valid string type to be used with
+        //https://scryfall.com/docs/api/bulk-data/type
         public static string ConvertType(BulkType type)
         {
             switch (type)
@@ -63,6 +70,7 @@ namespace ScrySharp.Addons.Downloader
             }
         }
 
+        //Constructor
         public ScryfallClient()
         {
             //Sets the base url for scryfall api
@@ -194,6 +202,7 @@ namespace ScrySharp.Addons.Downloader
             return null; 
         }
 
+        //Bulk Data
         public async Task<BulkData?> GetBulkData(BulkType type)
         {
             try

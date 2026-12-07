@@ -23,6 +23,22 @@
 - Full-Fledged custom API for internal/custom use
 - Multi-User support
 
+## Usage
+
+From registry: Coming soon.
+
+From source:
+
+First you clone the repo: `git clone --recursive https://github.com/saysaytakamura/ScrySharp.git`
+
+And `cd` into the directory: `cd ScrySharp-master` then into the Scripts directory with `cd Scripts`
+
+Now you build the image: `sh BuildImage.sh`
+
+This will build the docker image of the server, once done just use the "Run" script, note that it will automatically launch the stack with a Postgres database container, if you want to use another database, just change the database name in the "Run" script (from `docker-compose-postgres.yaml` to `docker-compose-mongo.yaml`).
+
+You can also remove the database name from one of the compose files at the root of the repository and do a `docker compose up -d` from there.
+
 
 # AI DISCLOSURE
 

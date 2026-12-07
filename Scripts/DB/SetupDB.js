@@ -2,8 +2,8 @@ print("Creating main users");
 
 db = db.getSiblingDB("admin"); //Gets the Admin database
 
-db.createUser({ user: "ADMIN", pwd: "1234", roles:[{role:"root", db:"admin"}]}); //Creates an DB Admin user
-db.createUser({ user: "SERVER", pwd: "996854", roles:[{role:"readWriteAnyDatabase", db:"admin"}]}); //Creates an GUEST user for accessing public DB sections
+db.createUser({ user: "ADMIN", pwd: "ADMIN", roles:[{role:"root", db:"admin"}]}); //An admin user for the final user take admnistrive actions on the database, proceed with caution.
+db.createUser({ user: "SERVER", pwd: "SERVER", roles:[{role:"readWriteAnyDatabase", db:"admin"}]}); //User to be used by the server to connect and make operations.
 
 print("All basic users created, creating Databases and Collections");
 

@@ -1,5 +1,5 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
-WORKDIR /SrySharp
+WORKDIR /source
 
 # Copy everything
 COPY . ./
@@ -28,8 +28,8 @@ WORKDIR /ScrySharp
 # Link: https://stackoverflow.com/questions/27093612/in-a-dockerfile-how-to-update-path-environment-variable
 ENV PATH="$PATH:/ScrySharp/Scripts"
 
-COPY --from=build /ScrySharp/out .
-ENTRYPOINT ["dotnet", "ScrySharp.dll"]
+COPY --from=build /source/out .
+ENTRYPOINT ["dotnet", "ScrySharp.dll" "--runtime=docker"]
 
 # Expose port in case of connection to assistants
 # API

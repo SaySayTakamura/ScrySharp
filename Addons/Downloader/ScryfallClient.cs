@@ -31,6 +31,17 @@ namespace ScrySharp.Addons.Downloader
 
     }
 
+    public class SetQueueEntry
+    {
+        public string SetCode { get; set; } = string.Empty;
+        public Uri SetSearchURI { get; set; } = new Uri("about:blank");
+
+        public SetQueueEntry()
+        {
+            
+        }
+    }
+
     public class ScryfallClient
     {
         //Base Scryfall API URL
@@ -237,15 +248,20 @@ namespace ScrySharp.Addons.Downloader
         //Even if it makes it sequencial
         public async Task<bool> ProcessBulkDownload(Uri url, DatabaseContext context)
         {
+            var set_queue = new List<SetQueueEntry>();
             try
             {
                 var response = await BaseClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead); 
                 var code = response.StatusCode;
-                using Stream input = await response.Content.ReadAsStreamAsync();
-                using GZipStream data = new GZipStream(input, CompressionMode.Decompress);
 
+                Console.WriteLine("Processing cards from the Bulk-Data");
                 if((int)code == 200)
                 {
+                    //Only streams and decompress data if code 200
+                    using Stream input = await response.Content.ReadAsStreamAsync();
+                    using GZipStream data = new GZipStream(input, CompressionMode.Decompress);
+
+
                     using(StreamReader rdr = new StreamReader(data))
                     {
                         //Continously reads each line until it reaches the end
@@ -270,7 +286,168 @@ namespace ScrySharp.Addons.Downloader
                                 //Always report if a card is not on the database
                                 Console.WriteLine($"Card('{card.Id}') doesn't exist in the database, Processing...");
 
-                                Console.WriteLine("Tracking Set Data");
+                                if(card.SetCode != string.Empty || card.SetCode != null)
+                                {
+                                    if(set_queue.FindIndex(x => x.SetCode == card.SetCode) == -1)
+                                    {
+                                        var entry = new SetQueueEntry()
+                                        {
+                                            SetCode = card.SetCode,
+                                            SetSearchURI = card.SetSearchURL
+                                        };
+
+                                        set_queue.Add(entry);
+                                    }
+                                }
+                                
+                                //Same thing as with Set
+                                Console.WriteLine("Saving card to the Database!");
+                                var card_success = await context.SaveCardData(card);
+                                if(card_success)
+                                {
+                                    Console.WriteLine("Success!");
+                                }
+                                else
+                                {
+                                    Console.WriteLine("Failure");
+                                    Console.ReadLine();
+                                    Environment.Exit(1);
+                                }
+                            }
+                            else
+                            {
+                                //Always report this to the user so it gets known no duplicates are being passed through
+                                Console.WriteLine($"Card('{card.Id}') already exists in the database, skipping");
+                                continue;
+                            }
+
+                            //Removing this gets our app rate limited (even bugging the status code, i don't know why)
+                            //So we keep this countdown timer to a few secs, reduce as needed
+                            //Console.WriteLine($"Complying with scryfall limit policy, a cooldown of {CountdownSecs}s is in place.");
+                            //Thread.Sleep(TimeSpan.FromSeconds(CountdownSecs));
+                        }
+                    }
+                }
+                else
+                {
+                    Console.WriteLine($"[PROCESSOR][CARD] - The Scryfall API has return a non-200 code, this function call will return false.\nStatus Code - {(int)code}");
+                    return false;
+                }
+                Console.WriteLine("Cards have been processed, proceeding to Sets");
+                for (int s = 0; s < set_queue.Count; s++)
+                {
+                    var setcode = set_queue[s].SetCode;
+
+                    Console.WriteLine($"Card('{setcode}') doesn't exist in the database, Processing...");
+
+                    var set = await GetSet(setcode);
+
+                    //This is needed so we don't pass a null argument to the DB Check
+                    if(set != null)
+                    {
+                        var dbs = await context.GetSet(set.Name);
+                        if(dbs == null)
+                        {
+                            //This set card list base path aka 'set_search_uri'
+                            var card_list_path = set_queue[s].SetSearchURI;
+
+                            //In case of chackpoint we go back here
+                            //Down there you will noticed that the card_list_path is changed
+                            //To the next page link and passed to BaseClient.GetAsync
+                            PAGINATION_CHECKPOINT:
+                            var card_list_response = await BaseClient.GetAsync(card_list_path);
+                            var card_list_code = card_list_response.StatusCode;
+
+                            if((int)card_list_code == 200)
+                            {
+
+                                //Sequential names, messy, but organized
+                                var card_list_stream = await card_list_response.Content.ReadAsStreamAsync();
+                                var card_list_reader = new StreamReader(card_list_stream);
+                                var card_list_data = card_list_reader.ReadToEnd();
+                                //I wanted to merge both of those on a one-liner but it would get pretty big
+                                //I am already having an hard time reading this much code
+                                //Also... I am not writing a function just for this single use
+                                var list_dict = JsonConvert.DeserializeObject<Dictionary<string, dynamic>>(card_list_data);
+                                var card_list = JsonConvert.DeserializeObject<List<Card>>(list_dict["data"].ToString());
+
+                                //Iterate through the generated list
+                                for(int c = 0; c < card_list.Count; c++)
+                                {
+                                    //You never know, i am always checking this, no matter what
+                                    var cd = card_list[c];
+                                    if(cd != null)
+                                    {
+                                        //Pass only the IDs to the list
+                                        //Read Set.cs for explanation
+                                        set.CardIDs.Add(card_list[c].Id);
+                                    }
+                                }
+
+                                //Pagination as mentioned early in the comments
+                                //Here we reset the card_list_path to the next page link
+                                //And yes, i will use a goto
+                                //gotos my beloved ones
+                                if(list_dict["has_more"] == true)
+                                {
+                                    card_list_path = new Uri(list_dict["next_page"]);
+                                    goto PAGINATION_CHECKPOINT;
+                                }
+
+                                //Always checks for success so you can report to the user
+                                //In case a problem where to occur
+                                Console.WriteLine("Saving set to the Database!");
+                                var set_success = await context.SaveSetData(set);
+                                if(set_success)
+                                {
+                                    Console.WriteLine("Success!");
+                                }
+                                else
+                                {
+                                    Console.WriteLine("Failure");
+                                    Console.ReadLine();
+                                    Environment.Exit(1);
+                                }
+                            }
+                            else
+                            {
+                                //Always report this when dealing with APIs, don't depend on your debugger
+                                //Also don't forget which module and wich section is logging
+                                Console.WriteLine($"[PROCESSOR][SET] - The Scryfall API has return a non-200 code, this function call will return false.\nStatus Code - {(int)card_list_code}");
+                                return false;
+                            }
+                        }
+                         else
+                        {
+                            //Always report this to the user so it gets known no duplicates are being passed through
+                            Console.WriteLine($"Set('{set.Code}') already exists in the database, skipping...");
+                        }
+                    }
+                    else
+                    {
+                        Console.WriteLine("The GetSet Function reported null");
+                    }
+                    
+                    //Removing this gets our app rate limited (even bugging the status code, i don't know why)
+                    //So we keep this countdown timer to a few secs, reduce as needed
+                    Console.WriteLine($"Complying with scryfall limit policy, a cooldown of {CountdownSecs}s is in place.");
+                    Thread.Sleep(TimeSpan.FromSeconds(CountdownSecs));
+                        
+
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"An error has occurred\nError:\n{ex}");
+                return false;
+            }
+            return true; 
+        }
+        
+        public void test()
+        {
+            /*
+            Console.WriteLine("Tracking Set Data");
                                 //Checks if the set exists in the database
                                 //If not processes it.
                                 var dbs = await context.GetSet(card.SetName);
@@ -367,49 +544,8 @@ namespace ScrySharp.Addons.Downloader
                                     //Always report this to the user so it gets known no duplicates are being passed through
                                     Console.WriteLine($"Set('{card.SetCode}') already exists in the database, skipping...");
                                 }
-                                
-                                //Same thing as with Set
-                                Console.WriteLine("Saving card to the Database!");
-                                var card_success = await context.SaveCardData(card);
-                                if(card_success)
-                                {
-                                    Console.WriteLine("Success!");
-                                }
-                                else
-                                {
-                                    Console.WriteLine("Failure");
-                                    Console.ReadLine();
-                                    Environment.Exit(1);
-                                }
-                            }
-                            else
-                            {
-                                //Always report this to the user so it gets known no duplicates are being passed through
-                                Console.WriteLine($"Card('{card.Id}') already exists in the database,, skipping");
-                                continue;
-                            }
-
-                            //Removing this gets our app rate limited (even bugging the status code, i don't know why)
-                            //So we keep this countdown timer to a few secs, reduce as needed
-                            Console.WriteLine($"Complying with scryfall limit policy, a cooldown of {CountdownSecs}s is in place.");
-                            Thread.Sleep(TimeSpan.FromSeconds(CountdownSecs));
-                        }
-                    }
-                }
-                else
-                {
-                    Console.WriteLine($"[PROCESSOR][BULK] - The Scryfall API has return a non-200 code, this function call will return null.\nStatus Code - {(int)code}");
-                    return false;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"An error has occurred\nError:\n{ex}");
-                return false;
-            }
-            return true; 
+                                */
         }
-        
 
     }
 }

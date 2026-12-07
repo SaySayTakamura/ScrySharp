@@ -371,13 +371,13 @@ namespace ScrySharp.Addons.TypeDefs
         public Guid SetId { get; set; } = Guid.Empty;
 
         [JsonProperty("set")]
-        public string SetCode { get; set; } = String.Empty;
+        public string SetCode { get; set; } = string.Empty;
 
         [JsonProperty("set_name")]
-        public string SetName { get; set; } = String.Empty;
+        public string SetName { get; set; } = string.Empty;
 
         [JsonProperty("set_type")]
-        public string SetType { get; set; } = String.Empty;
+        public string SetType { get; set; } = string.Empty;
 
         [JsonProperty("set_uri")]
         public Uri SetURL { get; set; } = new Uri("about:blank");

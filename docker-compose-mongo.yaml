@@ -3,16 +3,24 @@ services:
     container_name: "scrysharp_backend"
     restart: unless-stopped
     image: scrysharp-dev
+    environment:
+
+      # Can be either 'mongo' or 'postgres' each have their file
+      DatabaseDriver: mongo
+      # You can pass a connection string as well if you want
+      # DatabaseConnectionString: "host=db:5432;username=admin;password=admin;"
+      # Those are used to compose a connection string automatically inside the app
+      # Better for beginners or lazy people like me
+      DatabaseHost: db:27017
+      DatabaseUser: SERVER
+      DatabasePassword: SERVER
+
+      # Can be either default or all, oracle, unique, rulings, arttags and oracletags, using other than all or default can yield unknown results as they haven't yet been tested
+      BulkSet: default
     volumes:
-      - ./Data:/Scrysharp/Data
+      - ./Data/Scrysharp:/Scrysharp/Data
     ports:
       - "12043:8080"
-    healthcheck:
-      test: ["CMD-SHELL", "arg"]
-      interval: 10s
-      timeout: 15s
-      retries: 5
-      start_period: 30s
   db:
     image: mongodb/mongodb-community-server:latest
     container_name: "ScrySharpDB"

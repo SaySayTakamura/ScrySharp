@@ -29,6 +29,7 @@ namespace ScrySharp.Addons.Database
                 dbDriver = "postgresql";
                 var connectionString = dbPath;
                 cardRepository = new PSQLCardRepository($"{connectionString}database=cards");
+                setRepository = new PSQLSetRepository($"{connectionString}database=sets");
             }
             else
             {

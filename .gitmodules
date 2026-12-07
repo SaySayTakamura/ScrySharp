@@ -1,4 +1,3 @@
 [submodule "Addons/Server"]
 	path = Addons/Server
-	url = https://github.com/SaySayTakamura/Mini-Server
-	branch = master
+	url = https://github.com/SaySayTakamura/Mini-Server.git

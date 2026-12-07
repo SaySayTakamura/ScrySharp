@@ -24,7 +24,7 @@ namespace ScrySharp.Addons.Database
                 cardRepository = new MongoCardRepository(mongo_client);
                 setRepository = new MongoSetRepository(mongo_client);
             }
-            else if(driv == "psql")
+            else if(driv == "postgres")
             {
                 dbDriver = "postgresql";
                 var connectionString = dbPath;

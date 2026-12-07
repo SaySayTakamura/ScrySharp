@@ -34,7 +34,7 @@ namespace ScrySharp
                     ScryfallClient cl = new ScryfallClient();
 
                     //Pulls the bulk data from the Scryfall API and prepares it for processing
-                    var blk = cl.GetBulkData(BulkType.Default);
+                    var blk = cl.GetBulkData(evars.BulkSet);
                     blk.Wait();
                     var dta = blk.Result;
 
@@ -103,9 +103,9 @@ namespace ScrySharp
 
 
                 //Checks if the database driver is missing from the EVAR list or is invalid
-                if(dbd == null || dbd != "mongo" || dbd != "postgres")
+                if(dbd == null || (dbd != "mongo" && dbd != "postgres"))
                 {
-                    Console.WriteLine("The 'DatabaseDriver' EVAR should not be null, choose between mongo and postgres");
+                    Console.WriteLine($"The 'DatabaseDriver' EVAR should not be null, choose between mongo and postgres\nThe following driver has been received - {dbd}");
                     throw new Exception("Invalid database driver");
                 }
 
@@ -127,11 +127,11 @@ namespace ScrySharp
                     //Depends on dbd to work
                     if(dbd == "postgres")
                     {
-                        ccs = $"host:{DBHost};username:{DBUser};password:{DBPassword}";
+                        ccs = $"host={DBHost};username={DBUser};password={DBPassword};";
                     }
                     else if (dbd == "mongo")
                     {
-                        ccs = $"mongodb://{DBUser}:{DBPassword}@{DBHost}";
+                        ccs = $"mongodb://{DBUser}:{DBPassword}@{DBHost};";
                     }
                     cs = ccs;
                 }

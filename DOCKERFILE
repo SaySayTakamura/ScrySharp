@@ -29,7 +29,7 @@ WORKDIR /ScrySharp
 ENV PATH="$PATH:/ScrySharp/Scripts"
 
 COPY --from=build /source/out .
-ENTRYPOINT ["dotnet", "ScrySharp.dll" "--runtime=docker"]
+ENTRYPOINT ["dotnet", "ScrySharp.dll", "--runtime=docker"]
 
 # Expose port in case of connection to assistants
 # API

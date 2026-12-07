@@ -4,15 +4,15 @@ services:
     restart: unless-stopped
     image: scrysharp-dev
     environment:
+      # Can be either 'mongo' or 'postgres' each have their file
       DatabaseDriver: postgres
-      #You can pass a connection string as well if you want
-      #DatabaseConnectionString: "host=db:5432;username=admin;password=admin;"
-      #Those are used to compose a connection string automatically inside the app
-      #Better for beginners or lazy people like me
+      # You can pass a connection string as well if you want
+      # DatabaseConnectionString: "host=db:5432;username=admin;password=admin;"
+      # Those are used to compose a connection string automatically inside the app
+      # Better for beginners or lazy people like me
       DatabaseHost: db:5432
       DatabaseUser: admin
       DatabasePassword: admin
-
       # Can be either default or all, oracle, unique, rulings, arttags and oracletags, using other than all or default can yield unknown results as they haven't yet been tested
       BulkSet: default 
     volumes:

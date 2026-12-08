@@ -251,7 +251,11 @@ namespace ScrySharp.Addons.Downloader
             var set_queue = new List<SetQueueEntry>();
             try
             {
-                var response = await BaseClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead); 
+                //Streams the file
+                //var response = await BaseClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead); 
+
+                //Downloads the file before processing it
+                var response = await BaseClient.GetAsync(url); 
                 var code = response.StatusCode;
 
                 Console.WriteLine("Processing cards from the Bulk-Data");
@@ -264,8 +268,15 @@ namespace ScrySharp.Addons.Downloader
 
                     using(StreamReader rdr = new StreamReader(data))
                     {
-                        //Continously reads each line until it reaches the end
+                        //After the 10 hours i've spent testing the last build....
+                        //I question the nature of my sanity on why i didn't put this earlier
+                        //.... 10 hours
+                        var counter = 0;
+
+                        //Current line
                         string? line;
+
+                        //Continously reads each line until it reaches the end
                         while((line = rdr.ReadLine()) != null)
                         {
                             //Single Card
@@ -274,7 +285,7 @@ namespace ScrySharp.Addons.Downloader
                             //You never know
                             if(card == null)
                             {
-                                Console.WriteLine("Null card... Buh?");
+                                Console.WriteLine("[PROCESSOR][CARD] - Null card... Buh?");
                                 continue;
                             }
 
@@ -284,7 +295,7 @@ namespace ScrySharp.Addons.Downloader
                             if(dbc == null)
                             {
                                 //Always report if a card is not on the database
-                                Console.WriteLine($"Card('{card.Id}') doesn't exist in the database, Processing...");
+                                Console.WriteLine($"[PROCESSOR][CARD][{counter}] - Card ('{card.Id}') doesn't exist in the database, Processing...");
 
                                 if(card.SetCode != string.Empty || card.SetCode != null)
                                 {
@@ -301,23 +312,23 @@ namespace ScrySharp.Addons.Downloader
                                 }
                                 
                                 //Same thing as with Set
-                                Console.WriteLine("Saving card to the Database!");
+                                Console.WriteLine("[PROCESSOR][CARD] - Saving card to the Database!");
                                 var card_success = await context.SaveCardData(card);
                                 if(card_success)
                                 {
-                                    Console.WriteLine("Success!");
+                                    Console.WriteLine("[PROCESSOR][CARD] - Success!");
+                                    counter++;
                                 }
                                 else
                                 {
-                                    Console.WriteLine("Failure");
-                                    Console.ReadLine();
-                                    Environment.Exit(1);
+                                    Console.WriteLine("[PROCESSOR][CARD] - Failure");
+                                    return false;
                                 }
                             }
                             else
                             {
                                 //Always report this to the user so it gets known no duplicates are being passed through
-                                Console.WriteLine($"Card('{card.Id}') already exists in the database, skipping");
+                                Console.WriteLine($"[PROCESSOR][CARD] - Card ('{card.Id}') already exists in the database, skipping");
                                 continue;
                             }
 
@@ -333,12 +344,12 @@ namespace ScrySharp.Addons.Downloader
                     Console.WriteLine($"[PROCESSOR][CARD] - The Scryfall API has return a non-200 code, this function call will return false.\nStatus Code - {(int)code}");
                     return false;
                 }
-                Console.WriteLine("Cards have been processed, proceeding to Sets");
+                Console.WriteLine("[PROCESSOR] - Cards have been processed, proceeding to Sets");
                 for (int s = 0; s < set_queue.Count; s++)
                 {
                     var setcode = set_queue[s].SetCode;
 
-                    Console.WriteLine($"Card('{setcode}') doesn't exist in the database, Processing...");
+                    Console.WriteLine($"[PROCESSOR][SET] - Set ('{setcode}') doesn't exist in the database, Processing...");
 
                     var set = await GetSet(setcode);
 
@@ -396,17 +407,16 @@ namespace ScrySharp.Addons.Downloader
 
                                 //Always checks for success so you can report to the user
                                 //In case a problem where to occur
-                                Console.WriteLine("Saving set to the Database!");
+                                Console.WriteLine("[PROCESSOR][SET] - Saving set to the Database!");
                                 var set_success = await context.SaveSetData(set);
                                 if(set_success)
                                 {
-                                    Console.WriteLine("Success!");
+                                    Console.WriteLine("[PROCESSOR][SET] - Success!");
                                 }
                                 else
                                 {
-                                    Console.WriteLine("Failure");
-                                    Console.ReadLine();
-                                    Environment.Exit(1);
+                                    Console.WriteLine("[PROCESSOR][SET] - Failure");
+                                    return false;
                                 }
                             }
                             else
@@ -420,7 +430,7 @@ namespace ScrySharp.Addons.Downloader
                          else
                         {
                             //Always report this to the user so it gets known no duplicates are being passed through
-                            Console.WriteLine($"Set('{set.Code}') already exists in the database, skipping...");
+                            Console.WriteLine($"[PROCESSOR][SET] - Set ('{set.Code}') already exists in the database, skipping...");
                         }
                     }
                     else
@@ -430,15 +440,13 @@ namespace ScrySharp.Addons.Downloader
                     
                     //Removing this gets our app rate limited (even bugging the status code, i don't know why)
                     //So we keep this countdown timer to a few secs, reduce as needed
-                    Console.WriteLine($"Complying with scryfall limit policy, a cooldown of {CountdownSecs}s is in place.");
+                    Console.WriteLine($"[PROCESSOR] - Complying with scryfall limit policy, a cooldown of {CountdownSecs}s is in place.");
                     Thread.Sleep(TimeSpan.FromSeconds(CountdownSecs));
-                        
-
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"An error has occurred\nError:\n{ex}");
+                Console.WriteLine($"[PROCESSOR] - An error has occurred\nError:\n{ex}");
                 return false;
             }
             return true; 

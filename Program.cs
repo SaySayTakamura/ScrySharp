@@ -4,7 +4,8 @@ using MongoDB.Bson.Serialization.Serializers;
 using ScrySharp.Addons.Config;
 using ScrySharp.Addons.Database;
 using ScrySharp.Addons.Downloader;
-using ScrySharp.Addons.User;
+using MiniServer.Server;
+using Microsoft.AspNetCore.Http;
 
 //For authentication reference
 //https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis/security?view=aspnetcore-11.0
@@ -49,13 +50,36 @@ namespace ScrySharp
                     DatabaseContext dbc = new DatabaseContext(evars.DatabaseDriver, evars.DatabaseConnectionString);
 
                     //Process the bulk data
-                    cl.ProcessBulkDownload(dta.JSONLDownloadURL, dbc).Wait();
+                    var BulkProcessTask = cl.ProcessBulkDownload(dta.JSONLDownloadURL, dbc);
+                    BulkProcessTask.Wait();
+                    var BulkProcess = BulkProcessTask.Result;
+
+                    if(BulkProcess == true)
+                    {
+
+                        Console.WriteLine("Bulk Processing successfully completed, starting web-server");
+                        IWebServer server = new IWebServer(true);
+                        server.AddConnection(8080);
+
+                        server.Build();
+
+                        server.AddEndpoint(EndpointType.GET, "/", () => Results.Json(new { message = "Web Server running fine!"}));
+                    }
+                    else
+                    {
+                        Console.WriteLine("The Bulk Processing has finished with a failure, no files were created aside of the Database data.");
+                        Console.WriteLine("Press any key to exit @w@");
+                        Console.ReadLine();
+                        Environment.Exit(1);
+                    }
                 }
 
             }
             else
             {
                 Console.WriteLine("No runtime has been passed");
+                Console.WriteLine("Press any key to exit @w@");
+                Console.ReadLine();
                 Environment.Exit(1);
             }
 
